@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
+import { addItem } from "../database/sqlite";
+import { getPlayer, updatePlayer } from "../database/sqlite";
 import Dice from "../components/Dice";
 
 export default function Dungeon() {
   const [event, setEvent] = useState(
-    "Entre na masmorra e sacuda o celular para explorar!"
+    "Entre na masmorra e sacuda o celular para explorar!",
   );
 
   function explore(result) {
@@ -15,11 +17,42 @@ export default function Dungeon() {
         router.push("/battle");
       }, 1500);
     } else if (result <= 10) {
-      setEvent("📦 Você encontrou um baú!");
+      const items = [
+        "Poção de Vida 🧪",
+        "Espada de Ferro ⚔️ ",
+        "Escudo de Madeira 🛡️",
+        "Anel Mágico 💍",
+      ];
+
+      const item = items[Math.floor(Math.random() * items.length)];
+
+      addItem(item);
+
+      setEvent(`📦 Você encontrou um baú!\n🎁 Recebeu: ${item}`);
     } else if (result <= 15) {
       setEvent("💰 Você encontrou 20 moedas de ouro!");
+      addItem("Moeda de Ouro", 20);
     } else if (result <= 18) {
-      setEvent("🪤 Você caiu em uma armadilha e perdeu vida!");
+      const player = getPlayer();
+
+      const damage = 10;
+
+      let newHp = player.hp - damage;
+
+      if (newHp < 0) {
+        newHp = 0;
+      }
+
+      updatePlayer(
+        player.level,
+        player.xp,
+        player.gold,
+        newHp,
+        player.attack,
+        player.defense,
+      );
+
+      setEvent(`🪤 Você caiu em uma armadilha!\n❤️ Perdeu ${damage} de vida!`);
     } else {
       setEvent("✨ Nada aconteceu. Continue explorando.");
     }
@@ -29,9 +62,7 @@ export default function Dungeon() {
     <View style={styles.container}>
       <Text style={styles.title}>🏰 Masmorra</Text>
 
-      <Text style={styles.event}>
-        {event}
-      </Text>
+      <Text style={styles.event}>{event}</Text>
 
       <Dice onRoll={explore} />
 
@@ -47,6 +78,10 @@ export default function Dungeon() {
         onPress={() => router.push("/inventory")}
       >
         <Text style={styles.buttonText}>🎒 Inventário</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.button} onPress={() => router.push("/")}>
+        <Text style={styles.buttonText}>🏁 Inicio</Text>
       </TouchableOpacity>
     </View>
   );

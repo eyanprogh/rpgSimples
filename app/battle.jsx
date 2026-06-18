@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { router } from "expo-router";
+import { getPlayer, updatePlayer } from "../database/sqlite";
 import Dice from "../components/Dice";
 
 export default function Battle() {
-  const [playerHp, setPlayerHp] = useState(100);
+  const player = getPlayer();
+  const [playerHp, setPlayerHp] = useState(player.hp);
   const [enemyHp, setEnemyHp] = useState(50);
   const [message, setMessage] = useState(
-    "👹 Um Goblin apareceu! Sacuda o celular para atacar."
+    "👹 Um Goblin apareceu! Sacuda o celular para atacar.",
   );
 
   function attack(result) {
@@ -23,7 +25,23 @@ export default function Battle() {
     setEnemyHp(newEnemyHp);
 
     if (newEnemyHp <= 0) {
-      setMessage("🏆 Você derrotou o Goblin!");
+      const player = getPlayer();
+
+      const xpReward = 20;
+      const goldReward = 10;
+
+      updatePlayer(
+        player.level,
+        player.xp + xpReward,
+        player.gold + goldReward,
+        player.hp,
+        player.attack,
+        player.defense,
+      );
+
+      setMessage(
+        `🏆 Você derrotou o Goblin!\n+${xpReward} XP\n+${goldReward} Ouro`,
+      );
 
       setTimeout(() => {
         router.replace("/dungeon");
@@ -52,7 +70,7 @@ export default function Battle() {
     }
 
     setMessage(
-      `Você causou ${playerDamage} de dano!\nGoblin causou ${enemyDamage} de dano!`
+      `Você causou ${playerDamage} de dano!\nGoblin causou ${enemyDamage} de dano!`,
     );
   }
 
@@ -60,17 +78,11 @@ export default function Battle() {
     <View style={styles.container}>
       <Text style={styles.title}>⚔️ Batalha</Text>
 
-      <Text style={styles.hp}>
-        ❤️ Vida: {playerHp}
-      </Text>
+      <Text style={styles.hp}>❤️ Vida: {playerHp}</Text>
 
-      <Text style={styles.hp}>
-        👹 Vida do Goblin: {enemyHp}
-      </Text>
+      <Text style={styles.hp}>👹 Vida do Goblin: {enemyHp}</Text>
 
-      <Text style={styles.message}>
-        {message}
-      </Text>
+      <Text style={styles.message}>{message}</Text>
 
       <Dice onRoll={attack} />
     </View>
